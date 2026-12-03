@@ -151,10 +151,18 @@ class Display : Panel
 	{
 		super(parent);
 		
-		
-		
-		width = 194+192;
-		height = 66+64;
+		width = 194;
+		height = 66;
+		version(CWII)
+		{
+			width += 192;
+			height += 64;
+			program = compileProgram(import("Vert.glsl"),import("Frag.glsl"));
+		}
+		else
+		{
+			program = compileProgram(import("Vert.glsl"),import("Frag32.glsl"));
+		}
 		glGenTextures(1,&planes);
 		glBindTexture(GL_TEXTURE_2D, planes);
 		writeln(__LINE__,":",glGetError());
@@ -164,11 +172,18 @@ class Display : Panel
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
 		writeln(__LINE__,":",glGetError());
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_R8UI, 32, 128, 0, GL_RED_INTEGER, GL_UNSIGNED_BYTE, emu.display.ptr);
+		version(CWII)
+		{
+			glTexImage2D(GL_TEXTURE_2D, 0, GL_R8UI, 32, 128, 0, GL_RED_INTEGER, GL_UNSIGNED_BYTE, emu.display.ptr);
+		}
+		else
+		{
+			glTexImage2D(GL_TEXTURE_2D, 0, GL_R8UI, 16, 32, 0, GL_RED_INTEGER, GL_UNSIGNED_BYTE, emu.display.ptr);
+		}
 		writeln(__LINE__,":",glGetError());
 		glBindTexture(GL_TEXTURE_2D, 0);
 		writeln(__LINE__,":",glGetError());
-		program = compileProgram(import("Vert.glsl"),import("Frag.glsl"));
+		
 		GLint planesLoc = glGetUniformLocation(program, "planes");
 		glUseProgram(program);
 		glUniform1i(planesLoc, 0); // Texture unit 0 is for base images.
@@ -206,10 +221,10 @@ class Display : Panel
 			glActiveTexture(GL_TEXTURE0);
 			glBindTexture(GL_TEXTURE_2D, planes);
 			glBindVertexArray(vao);
-			//glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-			//writeln(glGetError());
 			DGUI_FillRect(0,0,192*2,64*2);
 			glUseProgram(0);
+			//glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+			//writeln(glGetError());
 			/*
 			glBlendColor4ub(254,78,3,255);
 			glRasterPos2i(0,0);
@@ -241,12 +256,28 @@ class Display : Panel
 		}
 		version(ES)
 		{
+			glUseProgram(program);
+			
+			int s_width, s_height;
+		
+			glfwGetFramebufferSize(window, &s_width, &s_height);
+		
+		
+			glBindTexture(GL_TEXTURE_2D, planes);
+			glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 16, 32, GL_RED_INTEGER, GL_UNSIGNED_BYTE, emu.display.ptr);
+			glActiveTexture(GL_TEXTURE0);
+			glBindTexture(GL_TEXTURE_2D, planes);
+			glBindVertexArray(vao);
+			DGUI_FillRect(0,0,96*2,32*2);
+			glUseProgram(0);
+			/*
 			glBlendColor4ub(0,0,0,255);
 			glRasterPos2i(0,0);
 			for(int i = 0; i < 32; i++)
 			{
 				glBitmap(96,1,0,0,0,-1.0,(cast(GLubyte*)dp+i*16));
 			}
+			*/
 		}
 		version(SOLARII)
 		{
